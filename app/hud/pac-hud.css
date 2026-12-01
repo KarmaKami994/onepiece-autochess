@@ -64,26 +64,50 @@
 .pac-hud .captain-health { position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%); width: 38px; height: 20px; background: #61738a; border: 2px solid #000; border-radius: 6px; font: 600 14px Jost, sans-serif; }
 .pac-hud .captain-health i { display: none; }
 .pac-hud .captain-health b { font: inherit; color: #fff; }
-.pac-hud .crew-inspector-float { position: fixed; z-index: 45; right: 194px; top: 68px; width: 320px; max-height: calc(100vh - 250px); pointer-events: auto; }
-.pac-hud .unit-inspector { width: 320px; height: auto; max-height: calc(100vh - 250px); padding: 5px; gap: 5px; background: var(--color-bg-primary); border: var(--border-thick); border-radius: 12px; color: #fff; }
-.pac-hud .inspector-heading { min-height: 22px; padding: 0; border: 0; font: 600 14px Jost, sans-serif; color: #fff; }
+.pac-hud .crew-inspector-float {
+  position: fixed;
+  z-index: 45;
+  width: min(320px, calc(100dvw - 16px));
+  max-height: min(350px, calc(100dvh - 16px));
+  pointer-events: none;
+}
+.pac-hud .crew-inspector-float[data-pinned="false"] { left: var(--crew-card-x); top: var(--crew-card-y); visibility: hidden; }
+.pac-hud .crew-inspector-float[data-positioned="true"] { visibility: visible; }
+.pac-hud .crew-inspector-float[data-pinned="true"] {
+  top: 68px;
+  right: clamp(8px, calc(100dvw - 328px), 84px);
+  max-height: min(400px, calc(100dvh - 76px), max(180px, calc(100dvh - 230px)));
+  pointer-events: auto;
+}
+.pac-hud .unit-inspector { width: 100%; height: auto; max-height: inherit; padding: 6px; gap: 5px; background: var(--color-bg-primary); border: var(--border-thick); border-radius: 12px; color: #fff; }
+.pac-hud .unit-inspector .close-inspector { position: absolute; z-index: 1; right: 6px; top: 6px; }
 .pac-hud .inspector-scroll { gap: 5px; padding: 0; }
-.pac-hud .inspector-header { grid-template-columns: 80px 1fr; gap: 6px; }
-.pac-hud .unit-inspector .inspector-portrait { width: 80px; height: 80px; border-radius: 8px; }
-.pac-hud .inspector-header strong { font: 600 20px Jost, sans-serif; color: #fff; white-space: normal; }
-.pac-hud .inspector-header small { font: 500 14px Jost, sans-serif; color: var(--color-fg-secondary); white-space: normal; }
+.pac-hud .crew-inspector-float[data-pinned="false"] .inspector-scroll { overflow: hidden; }
+.pac-hud .crew-inspector-float[data-pinned="true"] .inspector-header { padding-right: 28px; }
+.pac-hud .inspector-header { grid-template-columns: 56px minmax(0, 1fr); gap: 7px; }
+.pac-hud .unit-inspector .inspector-portrait { width: 56px; height: 56px; border-radius: 6px; }
+.pac-hud .inspector-header strong { font: 650 18px/1.15 Jost, sans-serif; color: #fff; white-space: normal; }
+.pac-hud .inspector-header small { font: 500 12px/1.15 Jost, sans-serif; color: var(--color-fg-secondary); white-space: normal; }
 .pac-hud .inspector-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.pac-hud .inspector-stat { min-height: 42px; padding: 3px 5px; border: 0; border-radius: 4px; background: var(--color-bg-secondary); }
-.pac-hud .inspector-stat small { font: 500 12px Jost, sans-serif; color: #eee; }
-.pac-hud .inspector-stat strong { font: 600 16px Jost, sans-serif; color: #fff; }
+.pac-hud .inspector-stat { min-height: 32px; padding: 2px 4px; border: 0; border-radius: 4px; background: var(--color-bg-secondary); }
+.pac-hud .inspector-stat small { font: 500 10px/1.15 Jost, sans-serif; color: #eee; }
+.pac-hud .inspector-stat strong { font: 600 14px/1.2 Jost, sans-serif; color: #fff; }
 .pac-hud .stat-note { font: 400 12px Jost, sans-serif; }
 .pac-hud .ability-card, .pac-hud .merge-progress, .pac-hud .equipped-item { padding: 5px; border: 0; border-radius: 6px; background: var(--color-bg-secondary); color: #fff; }
-.pac-hud .ability-card strong { font: 600 18px Jost, sans-serif; color: #fff; }
-.pac-hud .ability-card p, .pac-hud .equipped-item small, .pac-hud .merge-progress small { font: 400 14px/1.3 Jost, sans-serif; color: #fff; }
+.pac-hud .ability-card strong { font: 650 15px/1.2 Jost, sans-serif; color: #fff; }
+.pac-hud .ability-card p, .pac-hud .merge-progress small { font: 400 13px/1.25 Jost, sans-serif; color: #fff; }
+.pac-hud .crew-inspector-float[data-pinned="false"] .ability-card p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
 .pac-hud .ability-card > span, .pac-hud .ability-card > small, .pac-hud .equipped-items > span, .pac-hud .merge-progress > span { font: 500 12px Jost, sans-serif; color: var(--color-fg-secondary); }
 .pac-hud .equipped-item strong, .pac-hud .merge-progress strong { font: 600 15px Jost, sans-serif; color: #fff; }
-.pac-hud .equipped-items { gap: 4px; }
-.pac-hud .equipped-items > .hud-tooltip-anchor { display: block; }
+.pac-hud .equipped-items { align-items: center; grid-template-columns: minmax(0, 1fr) repeat(3, 28px); gap: 4px; }
+.pac-hud .equipped-items > .hud-tooltip-anchor { display: inline-grid; }
+.pac-hud .equipped-item { display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 2px; }
+.pac-hud .equipped-item .equipped-item-icon { width: 24px; height: 24px; }
 .pac-hud .inspector-actions { flex-shrink: 0; padding: 0; background: none; border: 0; gap: 5px; }
 .pac-hud .inspector-actions button { font: 600 15px Jost, sans-serif; border: 2px solid #000; border-radius: 8px; min-height: 34px; background: #54596b; }
 .pac-hud .match-topbar { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); z-index: 30; width: min(1050px, calc(100% - 300px)); min-height: 51px; grid-template-columns: 54px auto minmax(80px, 1fr) 86px 92px; gap: 8px; padding: 2px 6px; border: var(--border-thick); border-radius: 12px; background: var(--color-bg-primary); box-shadow: none; }

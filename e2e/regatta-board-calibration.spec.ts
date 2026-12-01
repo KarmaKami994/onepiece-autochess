@@ -31,7 +31,7 @@ async function pick(page: Page, point: { x: number; y: number }, name: string) {
   if (await close.isVisible()) await close.click();
   const screen = await boardWorldPoint(page, point.x, point.y);
   await page.mouse.click(screen.x, screen.y);
-  await expect(page.locator(".unit-inspector")).toHaveAttribute("aria-label", `${name} details`);
+  await expect(page.locator('.crew-inspector-float[data-pinned="true"] .unit-inspector')).toHaveAttribute("aria-label", `${name} details`);
 }
 
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
@@ -70,6 +70,15 @@ test("Regatta return picks the correct stacked crew and preserves bench/field dr
   await pick(page, cell(2, 5), "Zoro");
   await drag(page, cell(2, 5), cell(0, 5));
   await expect.poll(async () => (await playerState(page))?.board["0,5"]).toBe("calibration-zoro");
+
+  const initialViewport = page.viewportSize();
+  if (!initialViewport) throw new Error("The Regatta test needs a resizable viewport");
+  const resizedViewport = initialViewport.width >= 1920
+    ? { width: 1280, height: 720 }
+    : { width: 1920, height: 1080 };
+  await page.setViewportSize(resizedViewport);
+  await expect(page.locator(".phaser-stage-frame")).toHaveAttribute("data-canvas-width", String(resizedViewport.width));
+
   await pick(page, cell(1, 4), "Chopper");
   await drag(page, cell(1, 4), cell(0, 4));
   await expect.poll(async () => (await playerState(page))?.board["0,4"]).toBe("calibration-chopper");
@@ -84,6 +93,22 @@ test("Regatta return picks the correct stacked crew and preserves bench/field dr
   expect(after?.board["2,4"]).toBe("calibration-robin");
   expect(after?.gold).toBe(before?.gold);
   expect(after?.inventory).toEqual(before?.inventory);
+
+  await drag(page, bench, cell(7, 5));
+  await expect.poll(async () => (await playerState(page))?.board["7,5"]).toBe("calibration-zoro");
+  await page.getByRole("button", { name: "Return to captain standings", exact: true }).click();
+  const rightEdge = await boardWorldPoint(page, cell(7, 5).x, cell(7, 5).y);
+  await page.mouse.move(rightEdge.x, rightEdge.y);
+  const preview = page.locator('.crew-inspector-float[data-pinned="false"]');
+  await expect(preview.locator(".unit-inspector")).toHaveAttribute("aria-label", "Zoro details");
+  await expect(preview).toBeInViewport({ ratio: 1 });
+  await expect(preview).toHaveCSS("pointer-events", "none");
+  const previewBox = await preview.boundingBox();
+  expect(previewBox?.width).toBeLessThanOrEqual(320);
+  expect(previewBox!.x + previewBox!.width).toBeLessThan(rightEdge.x);
+  const emptyCell = await boardWorldPoint(page, cell(4, 3).x, cell(4, 3).y);
+  await page.mouse.move(emptyCell.x, emptyCell.y);
+  await expect(preview).toHaveCount(0);
 });
 
 test("a late-loaded animated recruit keeps upper-body picking and dragging", async ({ page }) => {

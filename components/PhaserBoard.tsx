@@ -43,6 +43,7 @@ import {
   boardDestinationTarget,
   safeScreenBoundsWithinStage,
   type BoardDestination,
+  type BoardPoint,
 } from "./boardGeometry";
 import {
   resolveInitialBoardAssets,
@@ -215,7 +216,7 @@ export function interactionAllowsDestination(
 
 export type PhaserBoardProps = BoardPayload & {
   highlightedUnitIds?: readonly string[];
-  onHoverUnit?: (unitId: string | null) => void;
+  onHoverUnit?: (unitId: string | null, point?: BoardPoint) => void;
   phase: string;
   combatEvents: CombatFxEvent[];
   eventSequence: number;
@@ -386,6 +387,7 @@ export default function PhaserBoard({
             for (const [id, marker] of this.selectionMarkers) marker.setVisible(this.payload.selectedId === id || this.highlightedUnitIds.has(id));
           }
           private unitBodies = new Map<string, {
+            card: Phaser.GameObjects.Rectangle;
             fallbacks: (Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image | Phaser.GameObjects.Text)[];
             overlay?: Phaser.GameObjects.Image;
           }>();
@@ -484,23 +486,24 @@ export default function PhaserBoard({
           };
 
           refreshLayout(width: number, height: number) {
-            const nextWidth = Math.max(1, Math.round(width));
-            const nextHeight = Math.max(1, Math.round(height));
-            if (
-              this.scale.width !== nextWidth ||
-              this.scale.height !== nextHeight
-            ) {
-              this.scale.resize(nextWidth, nextHeight);
-            }
+            if (width <= 0 || height <= 0) return;
             // Phaser's canvas pool can recycle the previous FIT canvas from
-            // the Regatta. Clear its 1520:840 presentation before the RESIZE
-            // board is painted inside the tactical stage.
+            // the Regatta. Normalize its DOM size before Phaser reads its
+            // bounds and updates the pointer scale.
             const canvasStyle = this.game.canvas.style;
             canvasStyle.width = "100%";
             canvasStyle.height = "100%";
             canvasStyle.marginLeft = "0px";
             canvasStyle.marginTop = "0px";
-            this.fitCameraToViewport(nextWidth, nextHeight);
+
+            const nextWidth = Math.max(1, Math.round(width));
+            const nextHeight = Math.max(1, Math.round(height));
+            this.scale.getParentBounds();
+            if (this.scale.width !== nextWidth || this.scale.height !== nextHeight) {
+              this.scale.resize(nextWidth, nextHeight);
+            } else {
+              this.scale.refresh();
+            }
           }
 
           preload() {
@@ -534,11 +537,11 @@ export default function PhaserBoard({
           }
 
           create() {
-            this.fitCameraToViewport(this.scale.width, this.scale.height);
             this.scale.on("resize", this.handleScaleResize);
             this.events.once("shutdown", () => {
               this.scale.off("resize", this.handleScaleResize);
             });
+            this.refreshLayout(this.scale.width, this.scale.height);
             initialAssets.animations.forEach((definition) =>
               this.createCrewAnimations(definition),
             );
@@ -967,6 +970,20 @@ export default function PhaserBoard({
               : undefined;
           }
 
+          private styleTokenCard(card: Phaser.GameObjects.Rectangle, unit: BoardUnit, selected: boolean) {
+            const teamColor = unit.team === "enemy" ? 0xe36b72 : 0xe2bd66;
+            card.setStrokeStyle(selected ? 4 : 2, selected ? 0xffd768 : teamColor, 1);
+          }
+
+          private refreshTokenSelection() {
+            for (const unit of this.payload.units) {
+              const selected = this.payload.selectedId === unit.id;
+              this.selectionMarkers.get(unit.id)?.setVisible(selected || this.highlightedUnitIds.has(unit.id));
+              const card = this.unitBodies.get(unit.id)?.card;
+              if (card) this.styleTokenCard(card, unit, selected);
+            }
+          }
+
           private unitAtDestination(destination: BoardDestination) {
             return this.payload.units.find(
               (unit) =>
@@ -1176,9 +1193,29 @@ export default function PhaserBoard({
             return position.clientX >= left && position.clientX < right && position.clientY >= top && position.clientY < bottom;
           }
 
+          private destinationUnderPointer(pointer: Phaser.Input.Pointer) {
+            const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+            return boardDestinationAtPoint(point.x, point.y);
+          }
+
           sync(payload: BoardPayload, forceRebuild = false) {
             // Keep ordinary clicks out of drag/tween selection.
             this.input.dragDistanceThreshold = 4;
+            if (
+              !forceRebuild &&
+              this.tokenObjects.size > 0 &&
+              this.payload.units === payload.units &&
+              this.payload.phase === payload.phase &&
+              this.payload.interactionMode === payload.interactionMode &&
+              this.payload.boardSkin === payload.boardSkin &&
+              this.payload.environment === payload.environment
+            ) {
+              // Keep unchanged tokens registered when the HUD selection changes.
+              this.payload = payload;
+              this.refreshTokenSelection();
+              this.refreshDestinationCues();
+              return;
+            }
             if (
               !forceRebuild &&
               this.tokenObjects.size > 0 &&
@@ -1579,24 +1616,15 @@ export default function PhaserBoard({
             const container = this.add.container(position.x, position.y);
             const shadow = this.add.ellipse(2, 15, 43, 13, 0x07131a, 0.54);
             const isSelected = payload.selectedId === unit.id;
-            const fallbackCard = this.add
-              .rectangle(
-                0,
-                -3,
-                unit.zone === "bench" ? 34 : 40,
-                unit.zone === "bench" ? 38 : 44,
-                unit.team === "enemy" ? 0x321c24 : 0x102f37,
-                0.94,
-              )
-              .setStrokeStyle(
-                isSelected ? 4 : 2,
-                isSelected
-                  ? 0xffd768
-                  : unit.team === "enemy"
-                    ? 0xe36b72
-                    : 0xe2bd66,
-                1,
-              );
+            const fallbackCard = this.add.rectangle(
+              0,
+              -3,
+              unit.zone === "bench" ? 34 : 40,
+              unit.zone === "bench" ? 38 : 44,
+              unit.team === "enemy" ? 0x321c24 : 0x102f37,
+              0.94,
+            );
+            this.styleTokenCard(fallbackCard, unit, isSelected);
             const fallbackAccent = this.add.rectangle(
               0,
               unit.zone === "bench" ? 14 : 16,
@@ -1780,7 +1808,12 @@ export default function PhaserBoard({
             container.add([shadow, fallbackCard, fallbackAccent]);
             if (animatedSprite) container.add(animatedSprite);
             if (portrait) container.add(portrait);
-            const body: { fallbacks: (Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image | Phaser.GameObjects.Text)[]; overlay?: Phaser.GameObjects.Image } = {
+            const body: {
+              card: Phaser.GameObjects.Rectangle;
+              fallbacks: (Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image | Phaser.GameObjects.Text)[];
+              overlay?: Phaser.GameObjects.Image;
+            } = {
+              card: fallbackCard,
               fallbacks: [fallbackCard, fallbackAccent, initial, ...(portrait ? [portrait] : [])],
             };
             this.unitBodies.set(unit.id, body);
@@ -1835,9 +1868,17 @@ export default function PhaserBoard({
               },
             );
             if (container.input) container.input.cursor = "pointer";
-            container.on("pointerover", () => hoverRef.current?.(unit.id));
+            container.on("pointerover", (pointer: Phaser.Input.Pointer) => {
+              const event = pointer.event;
+              if (!pointer.isDown && event && "clientX" in event) {
+                hoverRef.current?.(unit.id, { x: event.clientX, y: event.clientY });
+              }
+            });
             container.on("pointerout", () => hoverRef.current?.(null));
             let wasDragged = false;
+            // A drag may release outside this token's hit area. The next
+            // press still starts a fresh click.
+            container.on("pointerdown", () => { wasDragged = false; });
             container.on("pointerup", () => {
               if (wasDragged) {
                 wasDragged = false;
@@ -1850,6 +1891,7 @@ export default function PhaserBoard({
               this.input.setDraggable(container);
               container.on("dragstart", () => {
                 wasDragged = true;
+                hoverRef.current?.(null);
                 this.draggingUnitId = unit.id;
                 const gold = sellRef.current?.priceFor(unit);
                 if (gold !== undefined) setSellDrop({ gold, hovered: false });
@@ -1870,10 +1912,7 @@ export default function PhaserBoard({
                   container.setPosition(dragX, dragY);
                   const hovered = this.overSellDrop(pointer);
                   setSellDrop(previous => previous && previous.hovered !== hovered ? { ...previous, hovered } : previous);
-                  const destination = hovered ? null : boardDestinationAtPoint(
-                    pointer.worldX,
-                    pointer.worldY,
-                  );
+                  const destination = hovered ? null : this.destinationUnderPointer(pointer);
                   const nextHover = destination
                     ? destinationKey(destination)
                     : null;
@@ -1889,10 +1928,7 @@ export default function PhaserBoard({
                   scale: 1,
                   duration: 80,
                 });
-                const destination = boardDestinationAtPoint(
-                  pointer.worldX,
-                  pointer.worldY,
-                );
+                const destination = this.destinationUnderPointer(pointer);
                 const origin = boardDestinationCenter(unitDestination(unit));
                 const droppedOnSell = this.overSellDrop(pointer);
                 this.clearUnitDrag();

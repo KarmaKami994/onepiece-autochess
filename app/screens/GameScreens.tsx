@@ -4,8 +4,10 @@ import {
   useState,
   useRef,
   useEffect,
+  useLayoutEffect,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from "react";
 import { KOBY_TRAINING_BATTLES_REQUIRED } from "@/game";
 import { copiesForStar } from "@/game/state";
@@ -15,6 +17,7 @@ import {
   type BoardUnit,
 } from "@/components/PhaserBoard";
 import BattleBoard from "@/components/BattleBoard";
+import type { BoardPoint } from "@/components/boardGeometry";
 import { VisualIcon } from "@/components/VisualIcon";
 import { HudTooltip, HudTooltipProvider } from "@/components/HudTooltip";
 import { ItemTooltip, PacTraits } from "../hud/PacHud";
@@ -625,13 +628,20 @@ export function MatchScreen({
 }) {
   const [previewShopIndex, setPreviewShopIndex] = useState<number | null>(null);
   const [traitHighlight, setTraitHighlight] = useState<{ id: string; units: string[] } | null>(null);
-  const [hoveredUnitId, setHoveredUnitId] = useState<string | null>(null);
+  const [hoveredCrew, setHoveredCrew] = useState<{ id: string; point: BoardPoint } | null>(null);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Phaser listens on window too. Isolate HUD presses, but let canvas drags
   // release over the HUD so the board can finish them normally.
   const hudMousePress = useRef(false);
   useEffect(() => () => { if (hoverTimer.current) clearTimeout(hoverTimer.current); }, []);
-  const hoverUnit = (id: string | null) => { if (hoverTimer.current) clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => setHoveredUnitId(id), 100); };
+  const hoverUnit = (id: string | null, point?: BoardPoint) => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    if (id && point) {
+      hoverTimer.current = setTimeout(() => setHoveredCrew({ id, point }), 100);
+    } else {
+      setHoveredCrew(null);
+    }
+  };
   const planning = view.phase === "preparation";
   const scouting = planning && Boolean(scoutedStanding);
   const watching = view.phase === "battle" && Boolean(scoutedStanding);
@@ -646,7 +656,7 @@ export function MatchScreen({
     : battlePresentation?.traits ?? view.traits;
   const tacticalCapacity = scoutedStanding?.level ?? view.capacity;
   const tacticalDefinitions = scouting ? scoutedStanding!.selectedDefinitionByUnit : battlePresentation?.selectedDefinitionByUnit ?? view.selectedDefinitionByUnit;
-  const inspectedUnit = selectedUnit ?? tacticalUnits.find(unit => unit.id === hoveredUnitId);
+  const inspectedUnit = selectedUnit ?? tacticalUnits.find(unit => unit.id === hoveredCrew?.id);
   const inspectedDefinition = selectedUnit ? selectedDefinition : inspectedUnit ? tacticalDefinitions.get(inspectedUnit.id) : undefined;
   const playerCrewCount = view.boardUnits.filter(
     (unit) => unit.team === "player",
@@ -901,7 +911,11 @@ export function MatchScreen({
           )}
         </div>
         <div className="right-rail">
-          {inspectedUnit && inspectedDefinition && (<div className="crew-inspector-float" onMouseEnter={() => { if (hoverTimer.current) clearTimeout(hoverTimer.current); }} onMouseLeave={() => hoverUnit(null)}>
+          {inspectedUnit && inspectedDefinition && (
+            <CrewDetailsPopup
+              point={selectedUnit ? undefined : hoveredCrew?.point}
+              onClose={() => { hoverUnit(null); onSelectUnit(null); }}
+            >
             <UnitInspector
               unit={inspectedUnit}
               definition={inspectedDefinition}
@@ -913,11 +927,12 @@ export function MatchScreen({
               }
               allowSell={tutorialStep === null}
               quickMove={planning && !scouting ? quickMove : null}
-              onClose={() => { setHoveredUnitId(null); onSelectUnit(null); }}
+              onClose={selectedUnit ? () => { hoverUnit(null); onSelectUnit(null); } : undefined}
               onSell={() => { if (selectedUnit) onSellUnit(selectedUnit.id); }}
               onMove={() => quickMove && onMoveUnit(quickMove)}
             />
-          </div>)}
+            </CrewDetailsPopup>
+          )}
           <StandingsPanel
               standings={view.standings}
               itemsById={view.itemsById}
@@ -1608,6 +1623,50 @@ export function InventoryTray({
   );
 }
 
+function CrewDetailsPopup({ point, children, onClose }: { point?: BoardPoint; children: ReactNode; onClose: () => void }) {
+  const popupRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const card = popupRef.current;
+    if (!point || !card) return;
+
+    const place = () => {
+      const margin = 8;
+      const gap = 18;
+      const { width, height } = card.getBoundingClientRect();
+      const right = Math.max(margin + width, window.innerWidth - 84);
+      const preferredX = point.x + gap + width <= right ? point.x + gap : point.x - gap - width;
+      const x = Math.max(margin, Math.min(preferredX, right - width));
+      const y = Math.max(margin, Math.min(point.y - height * 0.4, window.innerHeight - height - margin));
+      card.style.setProperty("--crew-card-x", `${x}px`);
+      card.style.setProperty("--crew-card-y", `${y}px`);
+      card.dataset.positioned = "true";
+    };
+
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(card);
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+      delete card.dataset.positioned;
+    };
+  }, [point]);
+
+  return (
+    <div ref={popupRef} className="crew-inspector-float" data-pinned={!point}
+      onKeyDown={event => {
+        if (event.key === "Escape" && !point) {
+          event.stopPropagation();
+          onClose();
+        }
+      }}>
+      {children}
+    </div>
+  );
+}
+
 function UnitInspector({
   unit,
   definition,
@@ -1627,7 +1686,7 @@ function UnitInspector({
   canSell: boolean;
   allowSell: boolean;
   quickMove: BoardMove | null;
-  onClose: () => void;
+  onClose?: () => void;
   onSell: () => void;
   onMove: () => void;
 }) {
@@ -1667,8 +1726,7 @@ function UnitInspector({
       className="unit-inspector inspector-panel side-panel"
       aria-label={`${definition.name} details`}
     >
-      <div className="inspector-heading">
-        <span>CREW DETAILS</span>
+      {onClose && (
         <button
           type="button"
           className="close-inspector"
@@ -1677,7 +1735,7 @@ function UnitInspector({
         >
           ×
         </button>
-      </div>
+      )}
       <div className="inspector-scroll">
         <div className="inspector-header">
           <CrewPortrait
@@ -1713,22 +1771,19 @@ function UnitInspector({
             </span>
           ))}
         </div>
-        <small className="stat-note">
-          Star and item values shown; active bond modifiers apply in combat.
-        </small>
+        {onClose && <small className="stat-note">Stats include stars and items. Active bonds apply in combat.</small>}
 
         <div className="ability-card">
           <span>{titleCase(definition.ability.effect)} technique</span>
           <strong>{definition.ability.name}</strong>
           <p>{definition.ability.description}</p>
-          <small>CAST POWER · {abilityPower}</small>
         </div>
 
         {unit.team === "player" && (
           <div className="merge-progress">
             <span>EVOLUTION LINE</span>
             <strong>{definition.mergeProgress}</strong>
-            <small>{definition.ownedCopies} equivalent copies owned</small>
+            {onClose && <small>{definition.ownedCopies} equivalent copies owned</small>}
           </div>
         )}
         {definition.kobyTrainingBattles !== undefined && (
@@ -1743,23 +1798,18 @@ function UnitInspector({
           <span>EQUIPPED TREASURE · {equippedItems.length}/3</span>
           {Array.from({ length: 3 }, (_, index) => {
             const item = equippedItems[index];
-            return item ? (
-              <ItemTooltip item={item} itemsById={itemsById} key={`${item.id}-${index}`} focusable side="left"><div className="equipped-item">
-                <VisualIcon className="equipped-item-icon" imagePath={item.imagePath} fallback={item.icon} />
-                <span>
-                  <strong>{item.name}</strong>
-                  <small>
-                    {item.effects.map((effect) => effect.label).join(" · ") ||
-                      item.description}
-                  </small>
-                </span>
-              </div></ItemTooltip>
-            ) : (
-              <div className="equipped-item empty-item" key={`empty-${index}`}>
-                <b aria-hidden="true">◇</b>
-                <span>Empty item slot</span>
+            if (!item) return (
+              <div className="equipped-item empty-item" key={index}>
+                <span aria-hidden="true">◇</span><span className="sr-only">Empty item slot</span>
               </div>
             );
+            const icon = <div className="equipped-item">
+              <VisualIcon className="equipped-item-icon" imagePath={item.imagePath} fallback={item.icon} />
+              <span className="sr-only">{item.name}</span>
+            </div>;
+            return onClose
+              ? <ItemTooltip item={item} itemsById={itemsById} key={index} focusable side="left">{icon}</ItemTooltip>
+              : <div key={index}>{icon}</div>;
           })}
         </div>
       </div>
@@ -1797,7 +1847,6 @@ function UnitInspector({
                 )}{" "}
                 ●
               </button>
-              <small>Selling returns all equipped treasure.</small>
             </>
           )}
         </div>
