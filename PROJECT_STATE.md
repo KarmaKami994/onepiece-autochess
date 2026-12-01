@@ -27,6 +27,8 @@ Abendhafen updates the main menu. The MP6 hosted playtest still has capacity, fu
 
 ## Last Completed Work
 
+- 2026-12-01 — Adapted the PAC crew-detail interaction in `app/screens/GameScreens.tsx`, `app/hud/pac-hud.css` and `components/PhaserBoard.tsx`. The read-only hover card opens beside the crew member, flips at the edge and uses the PAC 320 px width cap. Explicit selection keeps the compact order card and item tooltips available. The existing Regatta browser case now also verifies the card's edge placement and pointer transparency. [Pinned PAC card](https://github.com/keldaanCommunity/pokemonAutoChess/blob/9ab1e9a89048bec9fcac591359fad9f59c4399a3/app/public/src/pages/component/game/game-pokemon-detail.css) · [Pinned PAC positioning](https://github.com/keldaanCommunity/pokemonAutoChess/blob/9ab1e9a89048bec9fcac591359fad9f59c4399a3/app/public/src/game/components/pokemon-sprite.ts#L358-L390)
+- 2026-12-01 — Implemented the responsive board-input correction for [#90](https://github.com/KarmaKami994/onepiece-autochess/issues/90) on `codex/regatta-responsive-input`. Phaser measures the tactical canvas after clearing inherited Regatta styles, uses the board camera to locate drops, and keeps identical tokens registered across inspector selection changes. Extended the existing Regatta browser case with a resize between 1280 × 720 and 1920 × 1080. Material files: `components/PhaserBoard.tsx`, `e2e/regatta-board-calibration.spec.ts`.
 - 2026-11-27 — Restored the approved Abendhafen menu symbols and added a first-frame render of the same ship for loading, reduced motion and WebGL fallback. Removed routine order and transition toasts. Material files: `app/GameClient.tsx`, `app/screens/{MainMenu.tsx,HarborBackdrop.tsx,main-menu.css}`, local ship and icon assets, and `ASSET_PROVENANCE.md`.
 - 2026-11-27 — Implemented the Abendhafen main menu on `codex/abendhafen-main-menu` from `9697a7b`. Added original harbor art, a locally bundled Three.js scene and a compact Voyage group. Material files include `app/screens/{MainMenu,HarborBackdrop}.tsx`, `app/screens/{harborScene.ts,main-menu.css}`, the menu wiring and retired styles in `app/`, npm manifests, local artwork and font assets, and `ASSET_PROVENANCE.md`.
 - 2026-11-27 — Added `docs/MP6_PRIVATE_PLAYTEST.md` with two-network acceptance, capacity steps up to eight human seats, access management, update, rollback, restore and the zero-additional-fee decision. Linked it from both architecture guides. `tests/friends-multiplayer.test.ts` and `tests/friends-voyage.test.ts` cover the solo start rejection and the two/eight-human seat counts. Base is MP5 squash `be32d2b` ([PR #85](https://github.com/KarmaKami994/onepiece-autochess/pull/85)).
@@ -153,6 +155,10 @@ Abendhafen updates the main menu. The MP6 hosted playtest still has capacity, fu
 - Materially changed hardening areas: application/session boundaries, game domain and persistence modules, selectors/screens, Phaser board presentation, deterministic/portability tests, CI/release tooling, and architecture documentation.
 
 ## Verification
+
+2026-12-01 — Regatta responsive input and crew-card regression for [#90](https://github.com/KarmaKami994/onepiece-autochess/issues/90): local Playwright/Edge PASS, 2/2. The two desktop cases exchanged 1280 × 720 and 1920 × 1080 after Regatta. Both verified actual selection, bench/board moves, card width, edge flip, pointer transparency and dismissal. Hosted Friends, local full suite and other checks NOT RUN.
+
+2026-11-30 — Regatta regression for [#90](https://github.com/KarmaKami994/onepiece-autochess/issues/90) on `6259266`, local Playwright/Edge. 1280 × 720 PASS. 1920 × 1080 FAIL: after Regatta, Zoro was saved in the correct board cell `2,5` after a bench drag, but clicking him there after inspecting Robin opened no unit inspector. Hosted Friends case NOT RUN. Issue remains open.
 
 Abendhafen presentation correction — Local typecheck, lint, build verification and browser checks NOT RUN at the owner's request. PR checks are recorded on GitHub.
 
@@ -926,6 +932,8 @@ Final current-roster high-cost identity pack:
 
 ## Behavioral Changes
 
+- Crew hover shows a compact information card only over a unit. It closes on pointer exit or drag and leaves board input available. A selected unit still exposes its permitted orders and full ability and item details.
+- Crew selection and drag-and-drop use the current tactical canvas and camera after returning from Regatta or changing the browser size. Inspector selection updates keep unchanged crew tokens interactive.
 - The Abendhafen always shows the boat, including during startup and without WebGL or motion. The main menu uses the approved line icons. Routine order confirmations and voyage/phase notices are suppressed. Battle results, guide prompts and errors remain visible.
 - The main menu groups New Voyage, Continue and the enabled multiplayer route. The harbor animates when WebGL 2 and motion preferences permit. It can be paused and shows the local illustration when reduced motion is enabled or WebGL cannot run.
 - The playtest Compose stack publishes no host ports. It gives the game and gateway a private Docker network and restricts the gateway health endpoint to loopback. The Cloudflare connector is opt-in.
