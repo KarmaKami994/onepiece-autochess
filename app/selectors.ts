@@ -78,7 +78,7 @@ export type TraitView = {
   semanticDescription: string;
   color: string;
   thresholds: Array<{ required: number; label: string; scope: string; effects: string[] }>;
-  members: Array<{ id: string; name: string; cost: number; portrait: string }>;
+  members: Array<{ id: string; name: string; cost: number; portrait: string; rarity: string }>;
 };
 
 export type RecentBattleView = RecentBattleRecord & {
@@ -895,7 +895,10 @@ export function createTraitViews(
         })) ?? [],
         members: content.units.filter(unit => unit.traits.includes(active.traitId))
           .sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id))
-          .map(unit => ({ id: unit.id, name: unit.name, cost: unit.cost, portrait: createUnitReferenceView(unit, content).portrait })),
+          .map(unit => {
+            const { portrait, rarity } = createUnitReferenceView(unit, content);
+            return { id: unit.id, name: unit.name, cost: unit.cost, portrait, rarity };
+          }),
       };
     })
     .sort(
