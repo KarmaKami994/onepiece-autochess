@@ -2061,6 +2061,11 @@ details.trait-building {
   outline: none;
 }
 
+.shop-card,
+.synergy-member-portrait {
+  border: 2px solid #66787b;
+}
+
 .shop-card {
   position: relative;
   display: grid;
@@ -2068,7 +2073,6 @@ details.trait-building {
   height: 108px;
   padding: 4px;
   grid-template-rows: minmax(0, 1fr) 38px;
-  border: 2px solid #66787b;
   color: #e8d8b1;
   background: linear-gradient(#173b45, #0a2028);
   box-shadow: inset 0 0 0 1px #08171c;
@@ -2112,10 +2116,14 @@ details.trait-building {
   border-bottom: 1px solid #7e643d;
 }
 
-.shop-card.rarity-rare { border-color: #4f84bd; }
-.shop-card.rarity-epic { border-color: #9a64b2; }
-.shop-card.rarity-legendary { border-color: #d5973f; }
-.shop-card.rarity-mythic { border-color: #c95250; }
+.shop-card.rarity-rare,
+.synergy-member-portrait.rarity-rare { border-color: #4f84bd; }
+.shop-card.rarity-epic,
+.synergy-member-portrait.rarity-epic { border-color: #9a64b2; }
+.shop-card.rarity-legendary,
+.synergy-member-portrait.rarity-legendary { border-color: #d5973f; }
+.shop-card.rarity-mythic,
+.synergy-member-portrait.rarity-mythic { border-color: #c95250; }
 
 .shop-unit-copy {
   display: block;

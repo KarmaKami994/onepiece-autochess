@@ -27,6 +27,7 @@ Abendhafen updates the main menu. The MP6 hosted playtest still has capacity, fu
 
 ## Last Completed Work
 
+- 2026-12-02 — Added cost-tier portrait frames to the synergy detail on `codex/synergy-cost-frames`. The shop and synergy portraits share the palette and cost-to-rarity mapping. Material files include `app/selectors.ts`, `app/game.css` and `app/hud/{PacHud.tsx,pac-hud.css,one-piece-hud.css}`. [Pinned PAC portrait treatment](https://github.com/keldaanCommunity/pokemonAutoChess/blob/9ab1e9a89048bec9fcac591359fad9f59c4399a3/app/public/src/pages/component/synergy/synergy-detail-component.tsx#L266-L279)
 - 2026-12-01 — Adapted the PAC crew-detail interaction in `app/screens/GameScreens.tsx`, `app/hud/pac-hud.css` and `components/PhaserBoard.tsx`. The read-only hover card opens beside the crew member, flips at the edge and uses the PAC 320 px width cap. Explicit selection keeps the compact order card and item tooltips available. The existing Regatta browser case now also verifies the card's edge placement and pointer transparency. [Pinned PAC card](https://github.com/keldaanCommunity/pokemonAutoChess/blob/9ab1e9a89048bec9fcac591359fad9f59c4399a3/app/public/src/pages/component/game/game-pokemon-detail.css) · [Pinned PAC positioning](https://github.com/keldaanCommunity/pokemonAutoChess/blob/9ab1e9a89048bec9fcac591359fad9f59c4399a3/app/public/src/game/components/pokemon-sprite.ts#L358-L390)
 - 2026-12-01 — Implemented the responsive board-input correction for [#90](https://github.com/KarmaKami994/onepiece-autochess/issues/90) on `codex/regatta-responsive-input`. Phaser measures the tactical canvas after clearing inherited Regatta styles, uses the board camera to locate drops, and keeps identical tokens registered across inspector selection changes. Extended the existing Regatta browser case with a resize between 1280 × 720 and 1920 × 1080. Material files: `components/PhaserBoard.tsx`, `e2e/regatta-board-calibration.spec.ts`.
 - 2026-11-27 — Restored the approved Abendhafen menu symbols and added a first-frame render of the same ship for loading, reduced motion and WebGL fallback. Removed routine order and transition toasts. Material files: `app/GameClient.tsx`, `app/screens/{MainMenu.tsx,HarborBackdrop.tsx,main-menu.css}`, local ship and icon assets, and `ASSET_PROVENANCE.md`.
@@ -155,6 +156,8 @@ Abendhafen updates the main menu. The MP6 hosted playtest still has capacity, fu
 - Materially changed hardening areas: application/session boundaries, game domain and persistence modules, selectors/screens, Phaser board presentation, deterministic/portability tests, CI/release tooling, and architecture documentation.
 
 ## Verification
+
+2026-12-02 — Synergy portrait cost frames: browser and automated checks NOT RUN at the owner's request.
 
 2026-12-01 — Regatta responsive input and crew-card regression for [#90](https://github.com/KarmaKami994/onepiece-autochess/issues/90): local Playwright/Edge PASS, 2/2. The two desktop cases exchanged 1280 × 720 and 1920 × 1080 after Regatta. Both verified actual selection, bench/board moves, card width, edge flip, pointer transparency and dismissal. Hosted Friends, local full suite and other checks NOT RUN.
 
@@ -932,6 +935,7 @@ Final current-roster high-cost identity pack:
 
 ## Behavioral Changes
 
+- Synergy portraits show the shop cost color for each recruit. Missing recruits retain muted artwork and a full-color frame. The exact gold cost is available on hover and in the image description.
 - Crew hover shows a compact information card only over a unit. It closes on pointer exit or drag and leaves board input available. A selected unit still exposes its permitted orders and full ability and item details.
 - Crew selection and drag-and-drop use the current tactical canvas and camera after returning from Regatta or changing the browser size. Inspector selection updates keep unchanged crew tokens interactive.
 - The Abendhafen always shows the boat, including during startup and without WebGL or motion. The main menu uses the approved line icons. Routine order confirmations and voyage/phase notices are suppressed. Battle results, guide prompts and errors remain visible.

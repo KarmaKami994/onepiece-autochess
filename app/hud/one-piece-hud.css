@@ -200,8 +200,8 @@
 .pac-hud-tooltip .game-item-detail-combination > span { color: #75532c; }
 .pac-hud-tooltip .pac-synergy-detail section { color: #70563b; }
 .pac-hud-tooltip .pac-synergy-detail .current-tier { color: #33271d; border-color: #a97a3c; background: #e5cda2; }
-.pac-hud-tooltip .synergy-members > span { background: #e0cead; border-color: #ae9269; opacity: .7; }
-.pac-hud-tooltip .synergy-members .acquired { background: #fff0cd; border-color: #99682d; opacity: 1; box-shadow: inset 0 0 0 1px #e0b05a; }
+.pac-hud-tooltip .synergy-members > span { background: #e0cead; border-color: #ae9269; }
+.pac-hud-tooltip .synergy-members .acquired { background: #fff0cd; border-color: #99682d; box-shadow: inset 0 0 0 1px #e0b05a; }
 .pac-hud-tooltip .shop-decision-preview, .pac-hud-tooltip .shop-preview-identity strong,
 .pac-hud-tooltip .shop-preview-identity em, .pac-hud-tooltip .shop-preview-identity small,
 .pac-hud-tooltip .shop-preview-stats, .pac-hud-tooltip .shop-preview-ability strong,
